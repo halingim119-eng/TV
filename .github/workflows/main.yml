@@ -1,0 +1,51 @@
+name: Build UHD3 Direct Probe APK
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'UHD3DirectProbe_Project.zip'
+      - 'build.yml'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Unzip Android project
+        run: |
+          unzip -o UHD3DirectProbe_Project.zip -d project
+          # ZIP contains the project files at its root; use that directory as Gradle project.
+          ls -la project
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK platform and build tools
+        run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+
+      - name: Build debug APK
+        working-directory: project
+        run: |
+          chmod +x gradlew || true
+          if [ -f ./gradlew ]; then
+            ./gradlew assembleDebug
+          else
+            gradle assembleDebug
+          fi
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: UHD3DirectProbe-debug-apk
+          path: project/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
